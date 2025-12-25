@@ -87,7 +87,7 @@ def mel_spectrogram(y, n_fft=1920, num_mels=80, sampling_rate=24000, hop_size=48
         return_complex=True,
     )
 
-    spec = torch.abs(spec_c)
+    spec = torch.abs(spec_c).to(torch.float32)
 
     spec = torch.matmul(mel_basis[key], spec)
     spec = spectral_normalize_torch(spec)

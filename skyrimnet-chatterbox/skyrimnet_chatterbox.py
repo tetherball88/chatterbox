@@ -41,6 +41,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 DTYPE = torch.bfloat16 if DEVICE == "cuda" else torch.float32
 MODEL = None
 MULTILINGUAL = False
+TURBO = False
 IGNORE_PING = None
 SILENCE_AUDIO_PATH = "assets/silence_100ms.wav"
 # Cache flags - defaults that can be overridden by skyrimnet_config.txt
@@ -61,9 +62,15 @@ def set_seed(seed: int):
 
 
 def load_model():
-    global MODEL, MULTILINGUAL
+    global MODEL, MULTILINGUAL, TURBO
     if MODEL is None:
-        if MULTILINGUAL:
+        if TURBO:
+            logger.info("Loading Turbo Model")
+            try:
+                from chatterbox.tts_turbo import ChatterboxTurboTTS as Chatterbox
+            except ImportError:
+                from .chatterbox.tts_turbo import ChatterboxTurboTTS as Chatterbox
+        elif MULTILINGUAL:
             logger.info("Loading Multilingual Model")
             try:
                 from chatterbox.mtl_tts import ChatterboxMultilingualTTS as Chatterbox
@@ -83,7 +90,7 @@ def load_model():
 
 
 def generate(model, text,  language_id="en",audio_prompt_path=None, exaggeration=0.5, temperature=0.8, seed_num=0, cfgw=0, min_p=0.05, top_p=1.0, repetition_penalty=1.2):
-    global MODEL, MULTILINGUAL
+    global MODEL, MULTILINGUAL, TURBO
     
     language_id = validate_language_id(language_id, SUPPORTED_LANGUAGE_CODES)
 
@@ -97,10 +104,16 @@ def generate(model, text,  language_id="en",audio_prompt_path=None, exaggeration
     dtype = DTYPE
 
     # Check if we need to switch to multilingual model
-    if not language_id.startswith("en") and not MULTILINGUAL:
+    if not language_id.startswith("en") and not MULTILINGUAL and not TURBO:
         logger.info(f"Non-English language '{language_id}' detected, switching to multilingual model")
         MULTILINGUAL = True
+        TURBO = False
         MODEL = None
+    
+    # Turbo doesn't support multilingual
+    if TURBO and not language_id.startswith("en"):
+        logger.warning(f"Turbo model only supports English. Switching language to 'en' from '{language_id}'")
+        language_id = "en"
     
     if MODEL is None or model is None:
         model = load_model()
@@ -152,8 +165,11 @@ def generate(model, text,  language_id="en",audio_prompt_path=None, exaggeration
         "min_p": min_p,
         "top_p": top_p,
         "repetition_penalty": repetition_penalty,
-        "t3_params": t3_params,
     }
+    
+    # Add model-specific parameters
+    if not TURBO:
+        generate_args["t3_params"] = t3_params
     if MULTILINGUAL:
         generate_args["language_id"] = language_id
 
@@ -398,6 +414,7 @@ def parse_arguments():
     parser.add_argument("--port", type=int, required=False, default=7860, help="Port to run the server on (default: 7860)")
     parser.add_argument("--inbrowser", action='store_true', help="Open the UI in a new browser window")
     parser.add_argument("--multilingual", action='store_true', default=False, help="Use the multilingual model (requires more VRAM)")
+    parser.add_argument("--turbo", action='store_true', default=False, help="Use the turbo model (faster, English only)")
     parser.add_argument("--clearoutput", action='store_true', help="Remove all folders in audio output directory and exit")
     parser.add_argument("--clearcache", action='store_true', help="Remove all .pt cache files and exit")
     return parser.parse_args()
@@ -419,7 +436,13 @@ if __name__ == "__main__":
         logger.info(f"Cleared {count} cache files. Exiting.")
         exit(0)
     
+    # Validate mutually exclusive options
+    if args.multilingual and args.turbo:
+        logger.error("Cannot use both --multilingual and --turbo flags together. Turbo only supports English.")
+        exit(1)
+    
     MULTILINGUAL = args.multilingual
+    TURBO = args.turbo
     set_seed(20250527)
     model = load_model()
     

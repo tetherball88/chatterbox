@@ -15,7 +15,8 @@ if __name__ == "__main__":
             demo,
             clear_output_directories,
             clear_cache_files,
-            MULTILINGUAL
+            MULTILINGUAL,
+            TURBO
         )
         from . import skyrimnet_chatterbox as _module
     except ImportError:
@@ -27,7 +28,8 @@ if __name__ == "__main__":
             demo,
             clear_output_directories,
             clear_cache_files,
-            MULTILINGUAL
+            MULTILINGUAL,
+            TURBO
         )
         import skyrimnet_chatterbox as _module
 
@@ -47,8 +49,14 @@ if __name__ == "__main__":
         logger.info(f"Cleared {count} cache files. Exiting.")
         exit(0)
     
-    # Set multilingual flag
+    # Validate mutually exclusive options
+    if args.multilingual and args.turbo:
+        logger.error("Cannot use both --multilingual and --turbo flags together. Turbo only supports English.")
+        exit(1)
+    
+    # Set multilingual and turbo flags
     _module.MULTILINGUAL = args.multilingual
+    _module.TURBO = args.turbo
     
     set_seed(20250527)
     model = load_model()

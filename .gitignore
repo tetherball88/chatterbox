@@ -53,3 +53,4 @@ checkpoints/
 memory.json
 /models
 /archive
+.claude/settings.local.json

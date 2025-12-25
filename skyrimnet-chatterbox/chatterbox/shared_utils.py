@@ -233,8 +233,9 @@ def punc_norm(text: str, multilingual: bool = False) -> str:
         sentence_enders = {".", "!", "?", "-", ",", "、", "，", "。", "？", "！"}
     else:
         sentence_enders = {".", "!", "?", "-", ","}
-    
-    if not any(text.endswith(p) for p in sentence_enders):
+
+    # Don't add period if text ends with a paralinguistic tag (e.g., [laugh], [sigh])
+    if not any(text.endswith(p) for p in sentence_enders) and not text.endswith("]"):
         text += "."
 
     return text

@@ -14,6 +14,9 @@ Behavior:
 .PARAMETER Multilingual
 Enable multilingual text-to-speech mode
 
+.PARAMETER Turbo
+Enable turbo (faster) mode using the Chatterbox Turbo 350M model
+
 .EXAMPLE
 .\2_Start_ChatterBox.ps1
 Start ChatterBox in standard mode
@@ -22,13 +25,18 @@ Start ChatterBox in standard mode
 .\2_Start_ChatterBox.ps1 -Multilingual
 Start ChatterBox in multilingual mode
 
+.EXAMPLE
+.\2_Start_ChatterBox.ps1 -Turbo
+Start ChatterBox in turbo mode
+
 Notes:
 - If the venv python isn't found this script will try the system python in PATH.
 - This script uses cmd.exe start /high to set process priority (works on Windows 10).
 #>
 
 param(
-    [switch]$Multilingual
+    [switch]$Multilingual,
+    [switch]$Turbo
 )
 
 function Show-Banner {
@@ -108,6 +116,10 @@ $pythonArgs = ""
 if ($Multilingual) {
     $pythonArgs = "--multilingual"
     Write-Host "Multilingual mode enabled" -ForegroundColor Cyan
+}
+if ($Turbo) {
+    $pythonArgs = "$pythonArgs --turbo".Trim()
+    Write-Host "Turbo mode enabled" -ForegroundColor Cyan
 }
 
 # Start a new PowerShell window, set the console title, and run the python script inside it.
