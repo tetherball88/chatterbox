@@ -8,7 +8,6 @@ from loguru import logger
 import numpy as np
 import torch
 
-
 try:
     from cache_utils import (
         load_conditionals_cache,
@@ -155,7 +154,7 @@ def generate(model, text,  language_id="en",audio_prompt_path=None, exaggeration
         #"generate_token_backend": "cudagraphs-strided",
         #"stride_length": 4, # "strided" options compile <1-2-3-4> iteration steps together, which improves performance by reducing memory copying issues in torch.compile
         "skip_when_1": True, # skips Top P when it's set to 1.0
-        "benchmark": False, # Synchronizes CUDA to get the real it/s 
+        "benchmark": False, # Synchronizes CUDA to get the real it/s
     }
     if TURBO:
         t3_params["generate_token_backend"] = "reduce-overhead"

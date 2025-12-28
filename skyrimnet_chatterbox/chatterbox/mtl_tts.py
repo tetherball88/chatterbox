@@ -121,25 +121,32 @@ class ChatterboxMultilingualTTS:
         # Use shared MPS checking utility
         device = check_mps_availability(device)
 
-        ckpt_dir = Path(
-            snapshot_download(
-                repo_id=REPO_ID,
-                repo_type="model",
-                revision="main",
-                allow_patterns=["ve.pt", "t3_mtl23ls_v2.safetensors", "s3gen.pt", "grapheme_mtl_merged_expanded_v1.json", "conds.pt", "Cangjie5_TC.json"],
-                token=os.getenv("HF_TOKEN"),
-                cache_dir="models",
-            )
-        )
+        # Build download kwargs - only add token if HF_TOKEN is set
+        download_kwargs = {
+            "repo_id": REPO_ID,
+            "repo_type": "model",
+            "revision": "main",
+            "allow_patterns": ["ve.pt", "t3_mtl23ls_v2.safetensors", "s3gen.pt", "grapheme_mtl_merged_expanded_v1.json", "conds.pt", "Cangjie5_TC.json"],
+            "cache_dir": "models",
+        }
+        hf_token = os.getenv("HF_TOKEN")
+        if hf_token:
+            download_kwargs["token"] = hf_token
+
+        ckpt_dir = Path(snapshot_download(**download_kwargs))
+
         is_turbo = False
-        #for fpath in ["s3gen.safetensors","s3gen_meanflow.safetensors"]:
-        s3_local_path = Path(
-            snapshot_download(
-            repo_id=f"{REPO_ID}-turbo",
-            allow_patterns=["s3gen.safetensors","s3gen_meanflow.safetensors"],
-            cache_dir="models",
-            )
-        )
+        # Build download kwargs for turbo s3gen - only add token if HF_TOKEN is set
+        turbo_download_kwargs = {
+            "repo_id": f"{REPO_ID}-turbo",
+            "allow_patterns": ["s3gen.safetensors","s3gen_meanflow.safetensors"],
+            "cache_dir": "models",
+        }
+        if hf_token:
+            turbo_download_kwargs["token"] = hf_token
+
+        s3_local_path = Path(snapshot_download(**turbo_download_kwargs))
+
         if s3_local_path.exists():
             s3_path = s3_local_path
             is_turbo = True

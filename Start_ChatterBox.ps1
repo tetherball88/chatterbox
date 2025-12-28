@@ -14,13 +14,20 @@ Behavior:
 .PARAMETER Multilingual
 Enable multilingual text-to-speech mode
 
+.PARAMETER Turbo
+Enable turbo mode (faster, English only)
+
 .EXAMPLE
 .\2_Start_ChatterBox.ps1
 Start ChatterBox in standard mode
 
-.EXAMPLE  
+.EXAMPLE
 .\2_Start_ChatterBox.ps1 -Multilingual
 Start ChatterBox in multilingual mode
+
+.EXAMPLE
+.\2_Start_ChatterBox.ps1 -Turbo
+Start ChatterBox in turbo mode
 
 Notes:
 - If the venv python isn't found this script will try the system python in PATH.
@@ -28,7 +35,8 @@ Notes:
 #>
 
 param(
-    [switch]$Multilingual
+    [switch]$Multilingual,
+    [switch]$Turbo
 )
 
 function Show-Banner {
@@ -105,9 +113,18 @@ $scriptToRun = '-m skyrimnet_chatterbox'
 
 # Build Python script arguments
 $pythonArgs = ""
+if ($Multilingual -and $Turbo) {
+    Write-Host "Error: Cannot use both --multilingual and --turbo flags together. Turbo only supports English." -ForegroundColor Red
+    Read-Host -Prompt "Press Enter to exit"
+    exit 1
+}
 if ($Multilingual) {
     $pythonArgs = "--multilingual"
     Write-Host "Multilingual mode enabled" -ForegroundColor Cyan
+}
+if ($Turbo) {
+    $pythonArgs = "--turbo"
+    Write-Host "Turbo mode enabled (faster, English only)" -ForegroundColor Cyan
 }
 
 # Start a new PowerShell window, set the console title, and run the python script inside it.
@@ -118,6 +135,7 @@ if ($pythonArgs) {
 }
 
 # Build the command to run inside the new PowerShell instance. Escape $Host so it's evaluated by the child PowerShell.
+# Set environment variables in the child process to fix Triton compilation on Windows
 $psCommand = "`$Host.UI.RawUI.WindowTitle = 'SkyrimNet ChatterBox'; $vsInitCommand & '$pythonPath' $scriptToRun $pythonArgs"
 
 # Launch PowerShell in a new window and keep it open (-NoExit) so errors remain visible.

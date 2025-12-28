@@ -115,14 +115,17 @@ class ChatterboxTurboTTS:
         # Check if MPS is available on macOS
         device = check_mps_availability(device)
 
-        local_path = snapshot_download(
-            repo_id=REPO_ID,
-            token=os.getenv("HF_TOKEN") or True,
-            # Optional: Filter to download only what you need
-            allow_patterns=["*.safetensors",
-                            "*.json", "*.txt", "*.pt", "*.model"],
-            cache_dir="models"
-        )
+        # Build download kwargs - only add token if HF_TOKEN is set
+        download_kwargs = {
+            "repo_id": REPO_ID,
+            "allow_patterns": ["*.safetensors", "*.json", "*.txt", "*.pt", "*.model"],
+            "cache_dir": "models"
+        }
+        hf_token = os.getenv("HF_TOKEN")
+        if hf_token:
+            download_kwargs["token"] = hf_token
+
+        local_path = snapshot_download(**download_kwargs)
 
         return cls.from_local(local_path, device)
 
